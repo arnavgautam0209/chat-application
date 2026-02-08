@@ -37,6 +37,7 @@ public class User {
     @Column(nullable = false)
     private String passwordHash;
 
+    @Builder.Default
     @Column(nullable = false)
     private boolean enabled = true;
 

@@ -1,4 +1,4 @@
-package com.chat.auth.security;
+package com.chat.auth.service;
 
 import io.jsonwebtoken.*;
 import io.jsonwebtoken.security.Keys;
