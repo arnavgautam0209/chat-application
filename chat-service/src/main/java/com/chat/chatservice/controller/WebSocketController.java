@@ -1,6 +1,6 @@
 package com.chat.chatservice.controller;
 
-import com.chat.chatservice.kafka.KafkaProducer;
+// import com.chat.chatservice.kafka.KafkaProducer;
 import com.chat.chatservice.service.ChatService;
 import com.chat.common.dto.MessageDTO;
 import com.chat.common.dto.SendMessageRequest;
@@ -39,7 +39,7 @@ import java.util.UUID;
 public class WebSocketController {
     
     private final ChatService chatService;
-    private final KafkaProducer kafkaProducer;
+    // private final KafkaProducer kafkaProducer;
     private final SimpMessagingTemplate messagingTemplate;
     
     /**
@@ -74,7 +74,7 @@ public class WebSocketController {
         );
         
         // Publish Kafka event (for notifications)
-        kafkaProducer.publishMessageSent(message);
+        // kafkaProducer.publishMessageSent(message);
         
         log.info("Message broadcasted successfully: {}", message.getId());
     }
@@ -90,19 +90,19 @@ public class WebSocketController {
         
         String userId = headerAccessor.getSessionAttributes().get("userId").toString();
         
-        log.info("User {} read message {}", userId, request.getMessageId());
+        log.info("User {} read message {}", userId, request.messageId());
         
         // Update message status
-        chatService.updateMessageStatus(request.getMessageId(), MessageDTO.MessageStatus.READ);
+        chatService.updateMessageStatus(request.messageId(), MessageDTO.MessageStatus.READ);
         
         // Notify sender (optional - for double blue checkmarks)
         messagingTemplate.convertAndSend(
-            "/topic/chat/" + request.getChatId() + "/read",
-            new MessageReadNotification(request.getMessageId(), userId)
+            "/topic/chat/" + request.chatId() + "/read",
+            new MessageReadNotification(request.messageId(), userId)
         );
         
         // Publish Kafka event
-        kafkaProducer.publishMessageRead(request.getMessageId(), userId);
+        // kafkaProducer.publishMessageRead(request.messageId(), userId);
     }
     
     /**
@@ -118,8 +118,8 @@ public class WebSocketController {
         
         // Broadcast typing indicator to chat
         messagingTemplate.convertAndSend(
-            "/topic/chat/" + request.getChatId() + "/typing",
-            new TypingNotification(userId, request.isTyping())
+            "/topic/chat/" + request.chatId() + "/typing",
+            new TypingNotification(userId, request.typing())
         );
     }
     

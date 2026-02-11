@@ -25,6 +25,15 @@ spring:
       default-filters:
         - DedupeResponseHeader=Access-Control-Allow-Credentials Access-Control-Allow-Origin
 
+# Service URLs (overridden by environment variables in Docker)
+service:
+  auth:
+    url: ${AUTH_SERVICE_URL:http://localhost:8081}
+  user:
+    url: ${USER_SERVICE_URL:http://localhost:8082}
+  chat:
+    url: ${CHAT_SERVICE_URL:http://localhost:8083}
+
 # JWT secret (must match auth-service)
 jwt:
   secret: Ojb2L65v6h9WFR7zXC28Cx2kVXHcZl+qvERlqe+V3bk=

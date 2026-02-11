@@ -1,0 +1,29 @@
+FROM maven:3.9-eclipse-temurin-17 AS build
+
+WORKDIR /app
+
+# Copy parent pom and common-lib first (for layer caching)
+COPY pom.xml ./
+COPY common-lib ./common-lib
+COPY auth-service/pom.xml ./auth-service/
+
+# Download dependencies
+RUN mvn -f auth-service/pom.xml dependency:go-offline
+
+# Copy source and build
+COPY auth-service/src ./auth-service/src
+RUN mvn -f auth-service/pom.xml clean package -DskipTests
+
+# Runtime stage
+FROM eclipse-temurin:17-jre
+
+WORKDIR /app
+
+# Install curl for healthcheck
+RUN apt-get update && apt-get install -y curl && rm -rf /var/lib/apt/lists/*
+
+COPY --from=build /app/auth-service/target/*.jar app.jar
+
+EXPOSE 8081
+
+ENTRYPOINT ["java", "-jar", "app.jar"]

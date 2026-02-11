@@ -21,13 +21,13 @@ public class AuthController {
 
     @PostMapping("/register")
     public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequest request) {
-        log.info("Register request recieved for email: {}", request.getEmail());
+        log.info("Register request received for email: {}", request.getEmail());
         AuthResponse response = authService.register(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
     @PostMapping("/login")
     public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
-        log.info("Login request recieved for email: {}", request.getEmail());
+        log.info("Login request received for email: {}", request.getEmail());
         AuthResponse response = authService.login(request);
         return ResponseEntity.ok(response);
     }
@@ -41,13 +41,13 @@ public class AuthController {
 
     @PostMapping("/logout")
     public ResponseEntity<Void> logout(@RequestHeader("Authorization") String authHeader) {
-        log.info("Logout request recieved");
+        log.info("Logout request received");
         return ResponseEntity.ok().build();
     }
 
     @GetMapping("/health")
     public ResponseEntity<String> health() {
-        return ResponseEntity.ok("Authservice is running");
+        return ResponseEntity.ok("Auth service is running");
     }
 
     public record RefreshTokenRequest(String refreshToken) {}
