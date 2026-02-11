@@ -23,6 +23,15 @@ public class GatewayConfig {
                         .path("/api/users/**")
                         .filters(f -> f.filter(jwtAuthenticationFilter))
                         .uri("http://localhost:8082"))
+                // Chat Service Routes (Protected - JWT validation)
+                .route("chat-service", r -> r
+                        .path("/api/chats/**")
+                        .filters(f -> f.filter(jwtAuthenticationFilter))
+                        .uri("http://localhost:8083"))
+                // WebSocket Route (for chat)
+                .route("chat-websocket", r -> r
+                        .path("/ws/**")
+                        .uri("http://localhost:8083"))
                 .route("gateway-health", r -> r
                         .path("/health")
                         .filters(f -> f.setStatus(200))
