@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WebSocket Chat Test Client</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            gap: 20px;
+        }
+
+        .panel {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .panel h2 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 18px;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+            font-weight: 500;
+            font-size: 14px;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 5px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 5px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 10px;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-danger {
+            background: #ef4444;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #dc2626;
+        }
+
+        .btn-success {
+            background: #10b981;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #059669;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .status {
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            font-size: 14px;
+            text-align: center;
+            font-weight: 600;
+        }
+
+        .status.connected {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .status.disconnected {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .status.subscribed {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        .chat-container {
+            height: 400px;
+            overflow-y: auto;
+            border: 2px solid #e0e0e0;
+            border-radius: 5px;
+            padding: 15px;
+            margin-bottom: 15px;
+            background: #f9fafb;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            padding: 10px;
+            border-radius: 8px;
+            max-width: 80%;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.sent {
+            background: #667eea;
+            color: white;
+            margin-left: auto;
+        }
+
+        .message.received {
+            background: white;
+            border: 1px solid #e0e0e0;
+        }
+
+        .message.system {
+            background: #fef3c7;
+            color: #92400e;
+            max-width: 100%;
+            text-align: center;
+            font-size: 13px;
+        }
+
+        .message-header {
+            font-size: 12px;
+            opacity: 0.8;
+            margin-bottom: 5px;
+        }
+
+        .message-content {
+            word-wrap: break-word;
+        }
+
+        .message-time {
+            font-size: 11px;
+            opacity: 0.7;
+            margin-top: 5px;
+        }
+
+        .send-form {
+            display: flex;
+            gap: 10px;
+        }
+
+        .send-form input {
+            flex: 1;
+            margin-bottom: 0;
+        }
+
+        .send-form button {
+            width: auto;
+            padding: 10px 20px;
+            margin-bottom: 0;
+        }
+
+        .info-box {
+            background: #f3f4f6;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 5px;
+            font-size: 13px;
+            color: #555;
+        }
+
+        .info-box strong {
+            color: #667eea;
+        }
+
+        .typing-indicator {
+            display: none;
+            padding: 10px;
+            color: #667eea;
+            font-style: italic;
+            font-size: 13px;
+        }
+
+        .typing-indicator.show {
+            display: block;
+        }
+
+        @media (max-width: 768px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚀 WebSocket Chat Test Client</h1>
+            <p class="subtitle">Real-time messaging test interface for the Chat Application</p>
+        </div>
+
+        <div class="grid">
+            <!-- Control Panel -->
+            <div class="panel">
+                <h2>Connection</h2>
+                
+                <div class="form-group">
+                    <label>Your User ID</label>
+                    <input type="text" id="userId" placeholder="Enter your user ID">
+                </div>
+
+                <button class="btn-primary" onclick="connect()">Connect</button>
+                <button class="btn-danger" onclick="disconnect()" disabled id="disconnectBtn">Disconnect</button>
+
+                <div id="connectionStatus" class="status disconnected">Disconnected</div>
+
+                <hr style="margin: 20px 0; border: none; border-top: 1px solid #e0e0e0;">
+
+                <h2>Chat Room</h2>
+                
+                <div class="form-group">
+                    <label>Chat ID</label>
+                    <input type="text" id="chatId" placeholder="Enter chat ID">
+                </div>
+
+                <button class="btn-success" onclick="subscribeToChat()" disabled id="subscribeBtn">Subscribe to Chat</button>
+
+                <div id="subscriptionStatus" class="status disconnected" style="display: none;"></div>
+
+                <div class="info-box">
+                    <strong>Instructions:</strong><br>
+                    1. Enter your User ID from registration<br>
+                    2. Click Connect<br>
+                    3. Enter a Chat ID<br>
+                    4. Subscribe to start chatting
+                </div>
+            </div>
+
+            <!-- Chat Panel -->
+            <div class="panel">
+                <h2>Messages</h2>
+                
+                <div class="chat-container" id="chatMessages">
+                    <div class="message system">
+                        Welcome! Connect and subscribe to start chatting.
+                    </div>
+                </div>
+
+                <div class="typing-indicator" id="typingIndicator">
+                    Someone is typing...
+                </div>
+
+                <div class="send-form">
+                    <input 
+                        type="text" 
+                        id="messageInput" 
+                        placeholder="Type your message..." 
+                        onkeypress="if(event.key==='Enter') sendMessage()"
+                        disabled
+                    >
+                    <button class="btn-primary" onclick="sendMessage()" disabled id="sendBtn">Send</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/stompjs@2.3.3/lib/stomp.min.js"></script>
+    <script>
+        let stompClient = null;
+        let currentChatId = null;
+        let currentUserId = null;
+        let typingTimeout = null;
+
+        function connect() {
+            const userId = document.getElementById('userId').value;
+            if (!userId) {
+                alert('Please enter your User ID');
+                return;
+            }
+
+            currentUserId = userId;
+
+            const socket = new SockJS('http://localhost:8083/ws');
+            stompClient = Stomp.over(socket);
+
+            // Disable console debug output
+            stompClient.debug = null;
+
+            stompClient.connect({}, function(frame) {
+                console.log('Connected: ' + frame);
+                updateConnectionStatus(true);
+                addSystemMessage('✅ Connected to WebSocket server');
+
+                // Enable subscription controls
+                document.getElementById('subscribeBtn').disabled = false;
+                document.getElementById('disconnectBtn').disabled = false;
+            }, function(error) {
+                console.error('Connection error:', error);
+                updateConnectionStatus(false);
+                addSystemMessage('❌ Connection failed: ' + error);
+            });
+        }
+
+        function disconnect() {
+            if (stompClient !== null) {
+                stompClient.disconnect();
+            }
+            updateConnectionStatus(false);
+            addSystemMessage('👋 Disconnected from server');
+            
+            // Reset UI
+            document.getElementById('subscribeBtn').disabled = true;
+            document.getElementById('disconnectBtn').disabled = true;
+            document.getElementById('messageInput').disabled = true;
+            document.getElementById('sendBtn').disabled = true;
+            document.getElementById('subscriptionStatus').style.display = 'none';
+            currentChatId = null;
+        }
+
+        function subscribeToChat() {
+            const chatId = document.getElementById('chatId').value;
+            if (!chatId) {
+                alert('Please enter a Chat ID');
+                return;
+            }
+
+            currentChatId = chatId;
+
+            // Subscribe to chat messages
+            stompClient.subscribe('/topic/chat.' + chatId, function(message) {
+                const msg = JSON.parse(message.body);
+                console.log('Received message:', msg);
+                displayMessage(msg, false);
+            });
+
+            // Subscribe to read notifications
+            stompClient.subscribe('/topic/chat.' + chatId + '.read', function(message) {
+                const notification = JSON.parse(message.body);
+                console.log('Message read:', notification);
+                addSystemMessage(`📖 Message ${notification.messageId.substring(0, 8)}... read by user ${notification.userId.substring(0, 8)}...`);
+            });
+
+            // Subscribe to typing indicators
+            stompClient.subscribe('/topic/chat.' + chatId + '.typing', function(message) {
+                const notification = JSON.parse(message.body);
+                console.log('Typing notification:', notification);
+                showTypingIndicator(notification.userId, notification.typing);
+            });
+
+            // Update UI
+            document.getElementById('subscriptionStatus').innerHTML = `Subscribed to Chat: ${chatId.substring(0, 12)}...`;
+            document.getElementById('subscriptionStatus').className = 'status subscribed';
+            document.getElementById('subscriptionStatus').style.display = 'block';
+            
+            document.getElementById('messageInput').disabled = false;
+            document.getElementById('sendBtn').disabled = false;
+
+            addSystemMessage(`📢 Subscribed to chat: ${chatId}`);
+        }
+
+        function sendMessage() {
+            const messageContent = document.getElementById('messageInput').value;
+            if (!messageContent.trim()) {
+                return;
+            }
+
+            if (!currentChatId || !currentUserId) {
+                alert('Please connect and subscribe to a chat first');
+                return;
+            }
+
+            const message = {
+                chatId: currentChatId,
+                userId: currentUserId,
+                content: messageContent,
+                type: 'TEXT',
+                mediaUrl: null
+            };
+
+            stompClient.send('/app/chat.send', {}, JSON.stringify(message));
+            
+            // Display sent message immediately
+            displayMessage({
+                content: messageContent,
+                senderId: currentUserId,
+                timestamp: new Date().toISOString(),
+                type: 'TEXT'
+            }, true);
+
+            document.getElementById('messageInput').value = '';
+        }
+
+        function displayMessage(message, isSent) {
+            const chatMessages = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message ' + (isSent ? 'sent' : 'received');
+
+            const isMyMessage = message.senderId === currentUserId;
+            const displayClass = isMyMessage ? 'sent' : 'received';
+            messageDiv.className = 'message ' + displayClass;
+
+            const time = new Date(message.timestamp || message.createdAt).toLocaleTimeString();
+            const senderId = message.senderId ? message.senderId.substring(0, 8) + '...' : 'Unknown';
+
+            messageDiv.innerHTML = `
+                <div class="message-header">${isMyMessage ? 'You' : 'User ' + senderId}</div>
+                <div class="message-content">${escapeHtml(message.content)}</div>
+                <div class="message-time">${time}</div>
+            `;
+
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function addSystemMessage(content) {
+            const chatMessages = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message system';
+            messageDiv.textContent = content;
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function updateConnectionStatus(connected) {
+            const status = document.getElementById('connectionStatus');
+            status.textContent = connected ? '🟢 Connected' : '🔴 Disconnected';
+            status.className = 'status ' + (connected ? 'connected' : 'disconnected');
+        }
+
+        function showTypingIndicator(userId, isTyping) {
+            const indicator = document.getElementById('typingIndicator');
+            if (userId !== currentUserId && isTyping) {
+                indicator.textContent = `User ${userId.substring(0, 8)}... is typing...`;
+                indicator.classList.add('show');
+                
+                // Auto-hide after 3 seconds
+                clearTimeout(typingTimeout);
+                typingTimeout = setTimeout(() => {
+                    indicator.classList.remove('show');
+                }, 3000);
+            } else {
+                indicator.classList.remove('show');
+            }
+        }
+
+        function escapeHtml(text) {
+            const map = {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;'
+            };
+            return text.replace(/[&<>"']/g, m => map[m]);
+        }
+
+        // Send typing indicator
+        document.getElementById('messageInput').addEventListener('input', function() {
+            if (currentChatId && currentUserId && stompClient) {
+                stompClient.send('/app/chat.typing', {}, JSON.stringify({
+                    chatId: currentChatId,
+                    userId: currentUserId,
+                    typing: this.value.length > 0
+                }));
+            }
+        });
+    </script>
+</body>
+</html>

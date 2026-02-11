@@ -3,19 +3,13 @@ package com.chat.chatservice.controller;
 // import com.chat.chatservice.kafka.KafkaProducer;
 import com.chat.chatservice.service.ChatService;
 import com.chat.common.dto.MessageDTO;
-import com.chat.common.dto.SendMessageRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.messaging.handler.annotation.DestinationVariable;
 import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.messaging.handler.annotation.Payload;
-import org.springframework.messaging.handler.annotation.SendTo;
-import org.springframework.messaging.simp.SimpMessageHeaderAccessor;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Controller;
 
-import java.security.Principal;
-import java.util.List;
 import java.util.UUID;
 
 /**
@@ -23,14 +17,15 @@ import java.util.UUID;
  * 
  * Interview Talking Points:
  * - @MessageMapping = endpoint client sends to
- * - @SendTo = destination server broadcasts to
  * - SimpMessagingTemplate = programmatic message sending
+ * - Messages saved to MongoDB before broadcasting
+ * - Kafka events published for notifications
  * 
  * Message Flow:
  * 1. Client sends message to /app/chat.send
  * 2. Server saves to MongoDB
  * 3. Server broadcasts to /topic/chat/{chatId}
- * 4. Server publishes Kafka event (for notifications)
+ * 4. Server publishes Kafka event
  * 5. All subscribers receive message instantly
  */
 @Controller
@@ -47,29 +42,27 @@ public class WebSocketController {
      * 
      * Client sends to: /app/chat.send
      * Server broadcasts to: /topic/chat/{chatId}
+     * 
+     * Note: userId should come from JWT token in production
+     * For now, we'll accept it in the request payload
      */
     @MessageMapping("/chat.send")
-    public void sendMessage(@Payload SendMessageRequest request, 
-                           SimpMessageHeaderAccessor headerAccessor) {
+    public void sendMessage(@Payload SendMessageWithUser request) {
         
-        // Extract userId from WebSocket session
-        // In production, validate JWT token here
-        String userId = headerAccessor.getSessionAttributes().get("userId").toString();
-        
-        log.info("Received message from user {} to chat {}", userId, request.getChatId());
+        log.info("Received message from user {} to chat {}", request.userId(), request.chatId());
         
         // Save message to database
         MessageDTO message = chatService.saveMessage(
-            UUID.fromString(request.getChatId()),
-            UUID.fromString(userId),
-            request.getContent(),
-            request.getType(),
-            request.getMediaUrl()
+            UUID.fromString(request.chatId()),
+            UUID.fromString(request.userId()),
+            request.content(),
+            MessageDTO.MessageType.valueOf(request.type()),
+            request.mediaUrl()
         );
         
         // Broadcast to all chat subscribers
         messagingTemplate.convertAndSend(
-            "/topic/chat/" + request.getChatId(),
+            "/topic/chat/" + request.chatId(),
             message
         );
         
@@ -85,12 +78,9 @@ public class WebSocketController {
      * Client sends to: /app/chat.read
      */
     @MessageMapping("/chat.read")
-    public void markMessageAsRead(@Payload MessageReadRequest request,
-                                  SimpMessageHeaderAccessor headerAccessor) {
+    public void markMessageAsRead(@Payload MessageReadRequest request) {
         
-        String userId = headerAccessor.getSessionAttributes().get("userId").toString();
-        
-        log.info("User {} read message {}", userId, request.messageId());
+        log.info("User {} read message {}", request.userId(), request.messageId());
         
         // Update message status
         chatService.updateMessageStatus(request.messageId(), MessageDTO.MessageStatus.READ);
@@ -98,11 +88,11 @@ public class WebSocketController {
         // Notify sender (optional - for double blue checkmarks)
         messagingTemplate.convertAndSend(
             "/topic/chat/" + request.chatId() + "/read",
-            new MessageReadNotification(request.messageId(), userId)
+            new MessageReadNotification(request.messageId(), request.userId())
         );
         
         // Publish Kafka event
-        // kafkaProducer.publishMessageRead(request.messageId(), userId);
+        // kafkaProducer.publishMessageRead(request.messageId(), request.userId());
     }
     
     /**
@@ -111,21 +101,19 @@ public class WebSocketController {
      * Client sends to: /app/chat.typing
      */
     @MessageMapping("/chat.typing")
-    public void handleTyping(@Payload TypingRequest request,
-                            SimpMessageHeaderAccessor headerAccessor) {
-        
-        String userId = headerAccessor.getSessionAttributes().get("userId").toString();
+    public void handleTyping(@Payload TypingRequest request) {
         
         // Broadcast typing indicator to chat
         messagingTemplate.convertAndSend(
             "/topic/chat/" + request.chatId() + "/typing",
-            new TypingNotification(userId, request.typing())
+            new TypingNotification(request.userId(), request.typing())
         );
     }
     
     // Request/Response DTOs
-    public record MessageReadRequest(String chatId, String messageId) {}
+    public record SendMessageWithUser(String chatId, String userId, String content, String type, String mediaUrl) {}
+    public record MessageReadRequest(String chatId, String messageId, String userId) {}
     public record MessageReadNotification(String messageId, String userId) {}
-    public record TypingRequest(String chatId, boolean typing) {}
+    public record TypingRequest(String chatId, String userId, boolean typing) {}
     public record TypingNotification(String userId, boolean typing) {}
 }
