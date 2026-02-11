@@ -28,6 +28,9 @@
     <modules>
         <module>common-lib</module>
         <module>auth-service</module>
+        <module>user-service</module>
+        <module>api-gateway</module>
+        <module>chat-service</module>
     </modules>
 
     <dependencyManagement>
